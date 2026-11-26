@@ -1,0 +1,39 @@
+==================================================================
+  TP Kubernetes — Fiche d'accès personnelle
+==================================================================
+Étudiant    : naim
+Namespace   : etudiant5
+Fichier     : kubeconfig-etudiant5.yaml
+              PERSONNEL : ne le partagez pas et ne le committez pas dans Git.
+
+--- 1. Configurer kubectl ----------------------------------------
+Linux / macOS : export KUBECONFIG="$PWD/kubeconfig-etudiant5.yaml"
+PowerShell    : $env:KUBECONFIG = "$PWD\kubeconfig-etudiant5.yaml"
+Ou à chaque commande : kubectl --kubeconfig kubeconfig-etudiant5.yaml <commande>
+Version de kubectl conseillée : 1.36 (± 1 version mineure)
+
+--- 2. Vérifier l'accès ------------------------------------------
+kubectl get pods
+    -> attendu : "No resources found in etudiant5 namespace."
+kubectl auth can-i --list         (ce que vous avez le droit de faire)
+
+--- 3. Exposer votre application ---------------------------------
+Il n'y a pas de contrôleur Ingress : le cluster utilise la Gateway API.
+Gateway partagée : tp-gateway (namespace gateway-tp)
+Adresse publique : http://4.178.24.69
+Vos noms d'hôte  : <ce-que-vous-voulez>.etudiant5.4.178.24.69.nip.io
+                   exemple : http://monapp.etudiant5.4.178.24.69.nip.io
+Référence à mettre dans vos HTTPRoute :
+    parentRefs:
+    - name: tp-gateway
+      namespace: gateway-tp
+Services de type LoadBalancer : 2 au maximum.
+
+--- 4. Vos limites -----------------------------------------------
+Namespace : CPU demandé <= 2, mémoire demandée <= 4Gi,
+            CPU limite <= 4, mémoire limite <= 8Gi, 30 pods,
+            4 volumes persistants (20Gi au total).
+Conteneur : 1 CPU / 2Gi au maximum ; sans « resources », valeurs par
+            défaut 50m-250m CPU et 64Mi-256Mi.
+Images    : publiques (Docker Hub, GHCR…) et compatibles linux/amd64.
+Suivi     : kubectl describe resourcequota quota-tp
